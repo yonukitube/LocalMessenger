@@ -17,6 +17,9 @@ const io = new Server(server);
 const db = new DatabaseSync("database.db");
 const activeCalls = new Map();
 
+const uploadsDir = path.join(__dirname, "uploads");
+require("fs").mkdirSync(uploadsDir, { recursive: true });
+
 function getUserActiveCall(userId) {
     for (const [callId, call] of activeCalls) {
         if (call.callerId === userId || call.calleeId === userId)
@@ -80,7 +83,7 @@ app.use(express.json({limit:"1mb"}));
 const upload = multer({
     storage: multer.diskStorage({
         destination: (req, file, callback) => {
-            callback(null, path.join(__dirname, "uploads"));
+            callback(null, uploadsDir);
         },
         filename: (req, file, callback) => {
             callback(null, crypto.randomUUID());
@@ -536,7 +539,24 @@ app.get("/api/messages/:friendId",requireLogin,(req,res) => {
 
 
 /* Upload attachment */
-app.post("/api/upload/:friendId", requireLogin, upload.single("file"), (req, res) => {
+function receiveUpload(req, res, next) {
+    upload.single("file")(req, res, error => {
+        if (!error) return next();
+
+        console.error("Upload middleware error:", error);
+
+        const isMulterError = error instanceof multer.MulterError;
+        const isSizeLimit = isMulterError && error.code === "LIMIT_FILE_SIZE";
+
+        res.status(isMulterError ? (isSizeLimit ? 413 : 400) : 500).json({
+            error: isSizeLimit
+                ? "File exceeds the 50 MB upload limit."
+                : "Could not receive the uploaded file."
+        });
+    });
+}
+
+app.post("/api/upload/:friendId", requireLogin, receiveUpload, (req, res) => {
     const fs = require("fs");
     const friendId = Number(req.params.friendId);
     const myId = req.session.userId;
