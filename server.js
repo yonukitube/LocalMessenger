@@ -90,7 +90,7 @@ const upload = multer({
         }
     }),
     limits: {
-        fileSize: 50 * 1024 * 1024,
+        fileSize: 1024 * 1024 * 1024,
         files: 1
     }
 });
@@ -550,7 +550,7 @@ function receiveUpload(req, res, next) {
 
         res.status(isMulterError ? (isSizeLimit ? 413 : 400) : 500).json({
             error: isSizeLimit
-                ? "File exceeds the 50 MB upload limit."
+                ? "File exceeds the 1 GB upload limit."
                 : "Could not receive the uploaded file."
         });
     });
