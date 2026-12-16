@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101827">
+<title>LocalMessenger</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#101827;color:white;font-family:system-ui,sans-serif}
+button,input{font:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+.container{width:100%;max-width:440px;margin:35px auto;padding:20px}
+.card{background:#1c293b;border:1px solid #304158;border-radius:22px;padding:25px}
+.logo{text-align:center;margin-bottom:25px}
+.logo-icon{font-size:45px}
+.logo h1{font-size:26px;margin:5px}
+.muted{color:#9aabc1}
+.tabs{display:flex;background:#101827;padding:5px;border-radius:12px;margin-bottom:22px}
+.tabs button{flex:1;padding:12px;border:0;border-radius:9px;background:transparent;color:#9aabc1}
+.tabs button.active{background:#2878e5;color:white}
+label{display:block;margin:16px 0 8px;color:#d5e0ee;font-size:14px}
+input{width:100%;padding:14px;border:1px solid #394b63;border-radius:11px;background:#101827;color:white;outline:none}
+input:focus{border-color:#3989ff}
+.primary{width:100%;padding:14px;margin-top:22px;border:0;border-radius:11px;background:#2878e5;color:white;font-weight:bold}
+.primary:disabled{opacity:.6}
+#status{text-align:center;color:#9aabc1;font-size:13px;margin-top:18px;min-height:20px}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+.topbar h2{font-size:21px;margin:0}
+.icon-button{border:1px solid #394b63;background:#1c293b;color:white;padding:10px 14px;border-radius:10px}
+.welcome{background:#1c293b;border:1px solid #304158;border-radius:18px;padding:20px;margin-bottom:18px}
+.welcome small{color:#9aabc1}
+.welcome h2{margin:7px 0;font-size:23px}
+.section-title{font-size:17px;margin:24px 0 12px}
+.action-card{display:flex;align-items:center;gap:14px;background:#1c293b;border:1px solid #304158;border-radius:16px;padding:17px;margin-bottom:12px}
+.action-icon{width:45px;height:45px;border-radius:13px;background:#263d5c;display:grid;place-items:center;font-size:23px}
+.action-card h3{font-size:15px;margin:0 0 4px}
+.action-card p{font-size:12px;color:#9aabc1;margin:0}
+.empty{background:#1c293b;border:1px dashed #394b63;border-radius:16px;padding:30px 15px;text-align:center;color:#9aabc1}
+.bottom{display:flex;justify-content:space-around;background:#1c293b;border:1px solid #304158;border-radius:16px;padding:15px;margin-top:25px;color:#9aabc1;font-size:13px}
+.bottom span:first-child{color:#60a5fa}
+
+/* Professional audio call interface */
+#callPanel,#incomingCallPanel{
+    background:linear-gradient(155deg,#1d3049,#111d30);
+    border:1px solid #344b68;
+    border-radius:25px;
+    padding:28px 20px;
+    margin-top:18px;
+    text-align:center;
+    box-shadow:0 18px 45px #0005;
+}
+#callPanel .topbar{justify-content:center;margin-bottom:12px}
+#callPersonName{font-size:23px;margin:0}
+#callStatus{font-size:13px;margin:10px 0 25px;color:#9db5d2}
+#callPanel::before,#incomingCallPanel::before{
+    content:"☎";
+    display:grid;
+    place-items:center;
+    width:92px;
+    height:92px;
+    margin:8px auto 20px;
+    border-radius:50%;
+    background:linear-gradient(145deg,#347fe0,#2453a0);
+    border:5px solid #ffffff18;
+    box-shadow:0 0 0 9px #347fe01a;
+    font-size:38px;
+    color:white;
+}
+#callPanel>div:last-child,#incomingCallPanel>div{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:18px!important;
+    margin-top:22px!important;
+}
+#callPanel .icon-button,#incomingCallPanel .icon-button{
+    min-width:112px;
+    min-height:48px;
+    border:0;
+    border-radius:15px;
+    font-weight:600;
+    transition:transform .15s,filter .15s;
+}
+#callPanel .icon-button:active,#incomingCallPanel .icon-button:active{
+    transform:scale(.96);
+}
+#toggleMicrophoneButton,#acceptCallButton{
+    background:#2878e5;
+    color:white;
+}
+#endCallButton,#rejectCallButton{
+    background:#d94352;
+    color:white;
+}
+#incomingCallPanel h2{font-size:22px;margin:0 0 12px}
+#incomingCallerName{color:#b8cbe2;font-size:16px}
+@media(max-width:380px){
+    #callPanel,#incomingCallPanel{padding:22px 14px}
+    #callPanel .icon-button,#incomingCallPanel .icon-button{min-width:100px}
+}
+
+</style>
+</head>
+<body>
+
+<div class="container" id="authPage">
+    <div class="card">
+        <div class="logo">
+            <div class="logo-icon">💬</div>
+            <h1>LocalMessenger</h1>
+            <p class="muted">Connect with your friends easily</p>
+        </div>
+
+        <div class="tabs">
+            <button id="loginTab" class="active" onclick="showForm('login')">Log In</button>
+            <button id="registerTab" onclick="showForm('register')">Sign Up</button>
+        </div>
+
+        <form id="loginForm">
+            <label>Username</label>
+            <input type="text" autocomplete="username" required>
+            <label>Password</label>
+            <input type="password" autocomplete="current-password" required>
+            <button class="primary" type="submit">Log In</button>
+        </form>
+
+        <form id="registerForm" class="hidden">
+            <label>Username</label>
+            <input type="text" autocomplete="username" required>
+            <label>Password</label>
+            <input type="password" autocomplete="new-password" required>
+            <label>Confirm Password</label>
+            <input type="password" autocomplete="new-password" required>
+            <button class="primary" type="submit">Create Account</button>
+        </form>
+
+        <div id="status">Welcome to LocalMessenger</div>
+    </div>
+</div>
+
+<div class="container hidden" id="mainPage">
+    <div class="topbar">
+        <h2>💬 LocalMessenger</h2>
+        <button class="icon-button" id="logoutButton">Log Out</button>
+
+    </div>
+
+    <div class="welcome">
+        <small>Welcome back 👋</small>
+        <h2 id="welcomeName">User</h2>
+        <small id="userId">Account ID</small>
+    </div>
+
+    <h3 class="section-title">Main Menu</h3>
+
+    <div class="action-card" id="addFriendButton">
+        <div class="action-icon">👥</div>
+        <div>
+            <h3>Add Friend</h3>
+            <p>Find friends by username</p>
+        </div>
+    </div>
+
+    <div class="action-card" id="friendsButton">
+        <div class="action-icon">🤝</div>
+        <div>
+            <h3>Friends</h3>
+            <p>View your friends list</p>
+        </div>
+    </div>
+
+    <h3 class="section-title">Chats</h3>
+    <div id="conversationsList">
+        <div class="empty">
+            <div style="font-size:35px">💬</div>
+            <p>Loading chats...</p>
+        </div>
+    </div>
+
+
+    <div id="addFriendPanel" class="hidden">
+        <button class="icon-button backButton">← Back</button>
+        <h3 class="section-title">Add Friend</h3>
+        <input id="friendSearchInput" type="search" placeholder="Search by username">
+        <div id="searchResults"></div>
+        <h3 class="section-title">Incoming Friend Requests</h3>
+        <div id="incomingRequests"></div>
+        <p id="friendStatus" class="muted"></p>
+    </div>
+
+
+    <div id="chatPanel" class="hidden">
+        <div class="topbar">
+            <button class="icon-button" id="chatBackButton">← Back</button>
+            <h2 id="chatFriendName">Chat</h2>
+            <button class="icon-button" id="startCallButton" type="button">Call</button>
+        </div>
+        <div id="chatMessages" style="height:55vh;overflow-y:auto;padding:10px;background:#101827;border-radius:15px"></div>
+        <form id="messageForm" style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+            <input id="messageInput" type="text" maxlength="4000" placeholder="Type your message..." autocomplete="off" required style="width:100%;box-sizing:border-box;min-width:0">
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="icon-button" type="submit">Send</button>
+                <button class="icon-button" type="button" id="attachButton">Attach</button>
+                <button class="icon-button" type="button" id="recordButton">🎙 Record</button>
+            </div>
+            <input id="fileInput" type="file" hidden>
+        </form>
+        <p id="chatStatus" class="muted"></p>
+    </div>
+    <div id="callPanel" class="hidden">
+        <div class="topbar">
+            <h2 id="callPersonName">Call</h2>
+        </div>
+        <p id="callStatus" class="muted">Connecting...</p>
+        <audio id="remoteAudio" autoplay></audio>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:15px">
+            <button class="icon-button" id="toggleMicrophoneButton" type="button">Microphone Off</button>
+            <button class="icon-button" id="endCallButton" type="button">End Call</button>
+        </div>
+    </div>
+
+    <div id="incomingCallPanel" class="hidden">
+        <h2>Incoming call</h2>
+        <p id="incomingCallerName"></p>
+        <div style="display:flex;gap:10px">
+            <button class="icon-button" id="acceptCallButton" type="button">Accept</button>
+            <button class="icon-button" id="rejectCallButton" type="button">Decline</button>
+        </div>
+    </div>
+
+    <div id="friendsPanel" class="hidden">
+        <button class="icon-button backButton">← Back</button>
+        <h3 class="section-title">Friends</h3>
+        <div id="friendsList"></div>
+    </div>
+
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/app.js?v=5"></script>
+</body>
+</html>
