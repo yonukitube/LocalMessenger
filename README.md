@@ -44,6 +44,34 @@ Before starting the server:
 
 Private keys and certificates are not included in this repository.
 
+Adding a Local CA Certificate
+
+Create the CA directory:
+
+mkdir -p https/ca
+chmod 700 https/ca
+
+Generate the local CA private key:
+
+openssl genrsa -out https/ca/local-ca.key 4096
+
+Generate the local CA certificate:
+
+openssl req -x509 -new -sha256 -key https/ca/local-ca.key -days 3650 -out https/ca/local-ca.crt -subj "/CN=LocalMessenger Local CA"
+
+Generate the server private key:
+
+openssl genrsa -out https/ca/server.key 2048
+
+Set private key permissions:
+
+chmod 600 https/ca/local-ca.key
+chmod 600 https/ca/server.key
+
+Install "https/ca/local-ca.crt" on each device that needs to trust the LocalMessenger HTTPS connection.
+
+Important: Never share or upload "local-ca.key". It is the private key of your local Certificate Authority.
+
 Run
 
 Start the server:
