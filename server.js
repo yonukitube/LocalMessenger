@@ -192,7 +192,7 @@ io.engine.use(sessionMiddleware);
 
 function requireLogin(req,res,next) {
     if (!req.session.userId)
-        return res.status(401).json({error:"يجب تسجيل الدخول أولاً"});
+        return res.status(401).json({error:"Please log in first."});
     next();
 }
 
@@ -213,15 +213,15 @@ app.post("/api/register",async (req,res) => {
         const {username,password} = req.body;
 
         if (typeof username !== "string" || typeof password !== "string")
-            return res.status(400).json({error:"أدخل اسم المستخدم وكلمة المرور"});
+            return res.status(400).json({error:"Enter a username and password."});
 
         const name = username.trim();
 
         if (!/^[\p{L}\p{N}_.-]{3,24}$/u.test(name))
-            return res.status(400).json({error:"اسم المستخدم يجب أن يكون بين 3 و24 حرفاً"});
+            return res.status(400).json({error:"Username must be between 3 and 24 characters."});
 
         if (password.length < 8 || password.length > 128)
-            return res.status(400).json({error:"كلمة المرور يجب أن تكون بين 8 و128 حرفاً"});
+            return res.status(400).json({error:"Password must be between 8 and 128 characters."});
 
         const salt = crypto.randomBytes(16).toString("hex");
         const hash = await scrypt(password,salt,64);
@@ -234,9 +234,9 @@ app.post("/api/register",async (req,res) => {
         res.json({success:true,user:{id:Number(result.lastInsertRowid),username:name}});
     } catch(error) {
         if (String(error.message).includes("UNIQUE"))
-            return res.status(409).json({error:"اسم المستخدم مستخدم بالفعل"});
+            return res.status(409).json({error:"Username is already taken."});
         console.error(error);
-        res.status(500).json({error:"حدث خطأ في السيرفر"});
+        res.status(500).json({error:"A server error occurred."});
     }
 });
 
@@ -245,30 +245,30 @@ app.post("/api/login",async (req,res) => {
         const {username,password} = req.body;
 
         if (typeof username !== "string" || typeof password !== "string")
-            return res.status(400).json({error:"أدخل بيانات تسجيل الدخول"});
+            return res.status(400).json({error:"Enter your login details."});
 
         const user = db.prepare("SELECT * FROM users WHERE username=?").get(username.trim());
 
         if (!user)
-            return res.status(401).json({error:"اسم المستخدم أو كلمة المرور غير صحيحة"});
+            return res.status(401).json({error:"Incorrect username or password."});
 
         const hash = await scrypt(password,user.salt,64);
         const stored = Buffer.from(user.password_hash,"hex");
 
         if (hash.length !== stored.length || !crypto.timingSafeEqual(hash,stored))
-            return res.status(401).json({error:"اسم المستخدم أو كلمة المرور غير صحيحة"});
+            return res.status(401).json({error:"Incorrect username or password."});
 
         req.session.userId = user.id;
         res.json({success:true,user:{id:user.id,username:user.username}});
     } catch(error) {
         console.error(error);
-        res.status(500).json({error:"حدث خطأ في السيرفر"});
+        res.status(500).json({error:"A server error occurred."});
     }
 });
 
 app.get("/api/me",requireLogin,(req,res) => {
     const user = db.prepare("SELECT id,username FROM users WHERE id=?").get(req.session.userId);
-    if (!user) return res.status(401).json({error:"الحساب غير موجود"});
+    if (!user) return res.status(401).json({error:"Account not found."});
     res.json({user});
 });
 
@@ -296,10 +296,10 @@ app.post("/api/friends/request",requireLogin,(req,res) => {
     const myId = req.session.userId;
 
     if (!Number.isSafeInteger(targetId) || targetId <= 0 || targetId === myId)
-        return res.status(400).json({error:"حساب غير صالح"});
+        return res.status(400).json({error:"Invalid account."});
 
     if (!db.prepare("SELECT id FROM users WHERE id=?").get(targetId))
-        return res.status(404).json({error:"المستخدم غير موجود"});
+        return res.status(404).json({error:"User not found."});
 
     const existing = db.prepare(`
         SELECT * FROM friend_requests
@@ -308,10 +308,10 @@ app.post("/api/friends/request",requireLogin,(req,res) => {
     `).get(myId,targetId,targetId,myId);
 
     if (existing && existing.status === "accepted")
-        return res.status(409).json({error:"هذا المستخدم صديقك بالفعل"});
+        return res.status(409).json({error:"This user is already your friend."});
 
     if (existing && existing.status === "pending")
-        return res.status(409).json({error:"يوجد طلب صداقة بينكما بالفعل"});
+        return res.status(409).json({error:"A friend request between you already exists."});
 
     if (existing)
         db.prepare("DELETE FROM friend_requests WHERE id=?").run(existing.id);
@@ -321,7 +321,7 @@ app.post("/api/friends/request",requireLogin,(req,res) => {
         VALUES(?,?,'pending')
     `).run(myId,targetId);
 
-    res.json({success:true,message:"تم إرسال طلب الصداقة"});
+    res.json({success:true,message:"Friend request sent."});
 });
 
 app.get("/api/friends/requests",requireLogin,(req,res) => {
@@ -341,7 +341,7 @@ app.post("/api/friends/requests/:id/:action",requireLogin,(req,res) => {
     const action = req.params.action;
 
     if (!Number.isSafeInteger(id) || !["accept","reject"].includes(action))
-        return res.status(400).json({error:"طلب غير صالح"});
+        return res.status(400).json({error:"Invalid request."});
 
     const request = db.prepare(`
         SELECT * FROM friend_requests
@@ -349,15 +349,15 @@ app.post("/api/friends/requests/:id/:action",requireLogin,(req,res) => {
     `).get(id,req.session.userId);
 
     if (!request)
-        return res.status(404).json({error:"طلب الصداقة غير موجود"});
+        return res.status(404).json({error:"Friend request not found."});
 
     if (action === "accept") {
         db.prepare("UPDATE friend_requests SET status='accepted' WHERE id=?").run(id);
-        return res.json({success:true,message:"تم قبول طلب الصداقة"});
+        return res.json({success:true,message:"Friend request accepted."});
     }
 
     db.prepare("DELETE FROM friend_requests WHERE id=?").run(id);
-    res.json({success:true,message:"تم رفض طلب الصداقة"});
+    res.json({success:true,message:"Friend request declined."});
 });
 
 app.get("/api/friends",requireLogin,(req,res) => {
@@ -502,7 +502,7 @@ app.get("/api/messages/:friendId",requireLogin,(req,res) => {
     const myId = req.session.userId;
 
     if (!Number.isSafeInteger(friendId) || !areFriends(myId,friendId))
-        return res.status(403).json({error:"يمكنك مراسلة أصدقائك فقط"});
+        return res.status(403).json({error:"You can only message your friends."});
 
     const messages = db.prepare(`
         SELECT id,sender_id AS senderId,recipient_id AS recipientId,
@@ -544,16 +544,16 @@ app.post("/api/upload/:friendId", requireLogin, upload.single("file"), (req, res
 
     if (!Number.isSafeInteger(friendId) || friendId <= 0 || friendId === myId) {
         if (file) fs.unlinkSync(file.path);
-        return res.status(400).json({error:"المستلم غير صالح"});
+        return res.status(400).json({error:"Invalid recipient."});
     }
 
     if (!areFriends(myId, friendId)) {
         if (file) fs.unlinkSync(file.path);
-        return res.status(403).json({error:"يمكنك إرسال الملفات إلى أصدقائك فقط"});
+        return res.status(403).json({error:"You can only send files to your friends."});
     }
 
     if (!file) {
-        return res.status(400).json({error:"لم يتم اختيار ملف"});
+        return res.status(400).json({error:"No file selected."});
     }
 
     try {
@@ -564,7 +564,7 @@ app.post("/api/upload/:friendId", requireLogin, upload.single("file"), (req, res
         const result = db.prepare(`
             INSERT INTO messages(sender_id, recipient_id, content)
             VALUES(?,?,?)
-        `).run(myId, friendId, "[مرفق]");
+        `).run(myId, friendId, "[Attachment]");
 
         const messageId = Number(result.lastInsertRowid);
 
@@ -594,7 +594,7 @@ app.post("/api/upload/:friendId", requireLogin, upload.single("file"), (req, res
             id: messageId,
             senderId: myId,
             recipientId: friendId,
-            content: "[مرفق]",
+            content: "[Attachment]",
             createdAt: new Date().toISOString(),
             attachment
         };
@@ -609,7 +609,7 @@ res.json({success:true, message});
     } catch (error) {
         try { fs.unlinkSync(file.path); } catch (_) {}
         console.error("Upload error:", error);
-        res.status(500).json({error:"تعذر حفظ الملف"});
+        res.status(500).json({error:"Could not save the file."});
     }
 });
 
@@ -618,7 +618,7 @@ res.json({success:true, message});
 function getAuthorizedAttachment(req, res) {
     const id = Number(req.params.id);
     if (!Number.isSafeInteger(id) || id <= 0) {
-        res.status(400).json({error:"معرّف الملف غير صالح"});
+        res.status(400).json({error:"Invalid file ID."});
         return null;
     }
 
@@ -631,7 +631,7 @@ function getAuthorizedAttachment(req, res) {
     `).get(id);
 
     if (!attachment) {
-        res.status(404).json({error:"الملف غير موجود"});
+        res.status(404).json({error:"File not found."});
         return null;
     }
 
@@ -642,7 +642,7 @@ function getAuthorizedAttachment(req, res) {
 
     if (!isParticipant ||
         !areFriends(attachment.sender_id, attachment.recipient_id)) {
-        res.status(403).json({error:"ليس لديك إذن للوصول إلى هذا الملف"});
+        res.status(403).json({error:"You do not have permission to access this file."});
         return null;
     }
 
@@ -660,7 +660,7 @@ app.get("/api/attachments/:id/preview", requireLogin, (req, res) => {
     ]);
 
     if (!allowedTypes.has(file.mime_type)) {
-        return res.status(415).json({error:"نوع الملف لا يدعم المعاينة"});
+        return res.status(415).json({error:"This file type does not support preview."});
     }
 
     res.setHeader("Content-Type", file.mime_type);
@@ -703,13 +703,13 @@ io.on("connection",(socket) => {
             const content = typeof data?.content === "string" ? data.content.trim() : "";
 
             if (!Number.isSafeInteger(friendId) || friendId <= 0 || friendId === userId)
-                return reply({success:false,error:"المستلم غير صالح"});
+                return reply({success:false,error:"Invalid recipient."});
 
             if (!content || content.length > 4000)
-                return reply({success:false,error:"الرسالة فارغة أو طويلة جداً"});
+                return reply({success:false,error:"Message is empty or too long."});
 
             if (!areFriends(userId,friendId))
-                return reply({success:false,error:"يمكنك مراسلة أصدقائك فقط"});
+                return reply({success:false,error:"You can only message your friends."});
 
             const result = db.prepare(`
                 INSERT INTO messages(sender_id,recipient_id,content)
@@ -731,7 +731,7 @@ io.on("connection",(socket) => {
 reply({success:true,message});
         } catch(error) {
             console.error("Message error:",error);
-            reply({success:false,error:"تعذر إرسال الرسالة"});
+            reply({success:false,error:"Could not send the message."});
         }
     });
 
@@ -966,7 +966,7 @@ function ensureLocalMessengerCertificate() {
     ) || candidates[0];
 
     if (!ip) {
-        throw new Error("لم يتم العثور على عنوان IPv4 للشبكة.");
+        throw new Error("No IPv4 network address was found.");
     }
 
     const san = "IP:" + ip + ",IP:127.0.0.1,DNS:localhost";
